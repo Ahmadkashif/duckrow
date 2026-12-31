@@ -25,6 +25,8 @@ export default {
   poweredByHeader: false,
   // Without this, "next dev" writes AGENTS.md into the folder.
   agentRules: false,
+  // Sends the title with the page and not a moment later, so a screen reader always has one.
+  htmlLimitedBots: /.*/,
   // Lets tests build and run beside a development server.
   distDir: process.env.NEXT_DIST ?? ".next",
   headers: async () => [{
