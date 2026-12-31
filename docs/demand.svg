@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" font-family="Arial, sans-serif" font-size="13" fill="#12343B" role="img" aria-label="Estimated buyers at five monthly prices, with the cost to serve one center">
+<rect width="640" height="400" fill="#fff"/><text x="70" y="26" font-size="16" font-weight="700">Our estimate: centers that buy at five monthly prices (not measured)</text>
+<path d="M70 330H590" stroke="#D3ECE4"/><text x="60" y="334" text-anchor="end">$0</text><path d="M70 280H590" stroke="#D3ECE4"/><text x="60" y="284" text-anchor="end">$25</text><path d="M70 230H590" stroke="#D3ECE4"/><text x="60" y="234" text-anchor="end">$50</text><path d="M70 180H590" stroke="#D3ECE4"/><text x="60" y="184" text-anchor="end">$75</text><path d="M70 130H590" stroke="#D3ECE4"/><text x="60" y="134" text-anchor="end">$100</text><path d="M70 80H590" stroke="#D3ECE4"/><text x="60" y="84" text-anchor="end">$125</text>
+<text x="70" y="350" text-anchor="middle">0</text><text x="200" y="350" text-anchor="middle">100</text><text x="330" y="350" text-anchor="middle">200</text><text x="460" y="350" text-anchor="middle">300</text><text x="590" y="350" text-anchor="middle">400</text>
+<text x="330" y="376" text-anchor="middle">Paying centers</text>
+<path d="M70 325H590" stroke="#1B6B45" stroke-width="3"/><text x="590" y="318" text-anchor="end" fill="#1B6B45">Cost to serve one center, about $2.50</text>
+<polyline points="525,292 434,272 343,232 206.5,172 115.5,72" fill="none" stroke="#0E5E6F" stroke-width="3"/>
+<circle cx="525" cy="292" r="5" fill="#0E5E6F"/><text x="537" y="283">$19: 350</text><circle cx="434" cy="272" r="5" fill="#0E5E6F"/><text x="446" y="263">$29: 280</text><circle cx="343" cy="232" r="8" fill="#B3123C"/><text x="355" y="223">$49: 210</text><circle cx="206.5" cy="172" r="5" fill="#0E5E6F"/><text x="218.5" y="163">$79: 105</text><circle cx="115.5" cy="72" r="5" fill="#0E5E6F"/><text x="127.5" y="63">$129: 35</text>
+</svg>
