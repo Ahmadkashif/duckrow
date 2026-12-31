@@ -1,0 +1,33 @@
+{
+  "days": 300,
+  "usual": {
+    "simple": {
+      "daysShort": 158,
+      "minutesShort": 6900,
+      "breaksMissed": 0,
+      "moves": 6322
+    },
+    "ours": {
+      "daysShort": 0,
+      "minutesShort": 0,
+      "breaksMissed": 0,
+      "moves": 4109
+    }
+  },
+  "calledOut": {
+    "simple": {
+      "daysShort": 282,
+      "minutesShort": 35400,
+      "breaksMissed": 0,
+      "moves": 7669
+    },
+    "ours": {
+      "daysShort": 247,
+      "minutesShort": 16725,
+      "breaksMissed": 8,
+      "moves": 4357
+    },
+    "couldNotBeCovered": 247
+  },
+  "slowestMs": 388
+}
