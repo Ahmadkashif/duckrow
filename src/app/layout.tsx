@@ -10,7 +10,6 @@ export const generateMetadata = (): Metadata => ({
   description: "Plans your child care center's staff, breaks and covers against state ratios, and plans the day again when a teacher calls out. For Florida, Virginia and Iowa.",
   openGraph: { siteName: product.name, type: "website", images: [{ url: "/share.png", width: 1200, height: 630, alt: "A drawn child care center with four rooms, children and teachers" }] },
   twitter: { card: "summary_large_image" },
-  appleWebApp: { title: product.name },
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 });
 /** The public address is known when the server runs, not when it is built. */

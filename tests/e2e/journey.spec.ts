@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkPage, lastMail, linkIn, newEmail, openMenu, password, signIn, signUp } from "./helpers";
+import { checkPage, lastMail, linkIn, newEmail, openMenu, password, quietLink, signIn, signUp } from "./helpers";
 
 // Each run has its own address, so the sign-up limit does not stop the tests.
 let n = 0;
@@ -96,7 +96,7 @@ test("set up a center, see the day, lose a teacher, fix it, approve it and tell 
   const link = await flo.locator("code").innerText();
   const other = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const theirs = await other.newPage();
-  await theirs.goto(link);
+  await theirs.goto(link); await quietLink(theirs.request, link);
   await expect(theirs.getByRole("heading", { name: "Flo Adams" })).toBeVisible();
   await expect(theirs.getByText("Ruiz")).toHaveCount(0);
   await checkPage(theirs);
