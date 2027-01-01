@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { quiet } from "@/client/quiet";
 import { Seen } from "@/client/seen";
 import { dayText } from "@/client/words";
 import { show } from "@/engine";
@@ -6,7 +6,7 @@ import { lastApproval, staffDays, type StaffRow } from "@/product/days";
 import { pageShare } from "@/server/page";
 import { scoped } from "@/server/scoped";
 
-export const metadata: Metadata = { title: "Your days", robots: "noindex" };
+export const metadata = quiet("Your days");
 
 export default async function Page({ params }: PageProps<"/s/[token]">) {
   const { token } = await params;
