@@ -28,8 +28,8 @@ It does not replace sign-in, billing or messages to parents.
 8. Afterwards: the record of each day's plan, who approved it and when, as PDF and spreadsheet.
 
 ## Acceptance criteria
-1. The number of staff needed in a room matches the official text of each of the three states for every age, for mixed ages and for nap time. Each figure shows its source.
-2. A staff list and a sign-in export become a center without typing them again. Lines that could not be read are shown.
+1. The number of staff needed in a room matches the official text of each of the three states for every age, for mixed ages and for nap time. Each figure shows its source. A group larger than the rule allows is never shown as covered.
+2. A staff list and a sign-in export become a center without typing them again. Lines that could not be read, or hold words that are not understood, are shown, and nobody on them is planned.
 3. Every 15 minutes, each room shows children, staff, staff needed, and red when short.
 4. The planner never leaves a room short when a plan without a shortage exists (checked against a full search on small days).
 5. When the day can't be covered, it says which room, from when to when, how many people are missing, and gives at least one change that would fix it, if one exists.

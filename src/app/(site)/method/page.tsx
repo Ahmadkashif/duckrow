@@ -13,7 +13,7 @@ export default function Page() {
           <ul>{s.lines.map((l) => <li key={l.id}>{l.text}</li>)}</ul><p><strong>Not covered:</strong> {s.notCovered}</p></section>
       ))}
       <h2>How the day is planned</h2>
-      <p>The day is cut into quarters of an hour. For each room and each quarter we count the children by age and take the number of adults the rule asks for. Then the planner places breaks and covers so that no room falls below it, with as few moves as it can. A change to the day keeps what is already over, and what you placed by hand.</p>
+      <p>The day is cut into quarters of an hour. For each room and each quarter we count the children by age and take the number of adults the rule asks for. Where the rule limits the size of a group, a larger group is shown as a problem until you change it or say why the limit is off. Then the planner places breaks and covers so that no room falls below it, with as few moves as it can. A change to the day keeps what is already over, and what you placed by hand.</p>
       <h2 id="test">How we tested it</h2>
       <p>We made up {study.days} center days with 4 to 8 rooms in the three states. The simple way keeps staff in their rooms and sends a floater round for lunches. Both used the same people. These are not real centers, so expect other numbers in yours.</p>
       <table className="prices"><thead><tr><td></td><th scope="col">Simple way</th><th scope="col">Duckrow</th></tr></thead><tbody>

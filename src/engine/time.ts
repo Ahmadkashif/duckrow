@@ -19,6 +19,10 @@ export function minutes(text: string, after?: number): number | null {
   }
   return v < 1440 && (after === undefined || v > after) ? v : null;
 }
+/** Minutes from midnight as clock time: 490 is "8:10 AM". */
+export const showMinutes = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m % 1440 < 720 ? "AM" : "PM"}`;
 /** To the 15-minute step at or before (start) and at or after (end), so a plan never leaves out part of a child's stay. */
 export const startSlot = (min: number) => Math.floor(min / 15);
 export const endSlot = (min: number) => Math.ceil(min / 15);
+/** The other way round for staff, so that nobody is counted before they come or after they have gone. */
+export const staffSpan = (from: number, to: number) => ({ from: Math.ceil(from / 15), to: Math.floor(to / 15) });

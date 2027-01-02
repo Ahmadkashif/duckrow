@@ -19,12 +19,12 @@ export function RoomStrips({ day, at, onRoom }: { day: Day; at?: number; onRoom?
     return day.center.rooms.map((r, i) => {
       const parts: { from: number; to: number; text: string; bad: boolean; empty: boolean }[] = [];
       for (let t = from; t < to; t++) {
-        const n = all[t].rooms.get(r.id), staff = counts[t].get(r.id) ?? 0, bad = shorts.some((s) => s.room === r.id && t >= s.from && t < s.to), text = n ? `${staff}/${n.staff}` : "";
+        const n = all[t].rooms.get(r.id), staff = counts[t].get(r.id) ?? 0, bad = shorts.some((s) => s.room === r.id && t >= s.from && t < s.to), over = !!n && n.groupMax !== null && n.children > n.groupMax, text = !n ? "" : over && staff >= n.staff ? `${n.children} children, limit ${n.groupMax}` : `${staff}/${n.staff}`;
         const last = parts.at(-1);
         if (last && last.text === text && last.bad === bad) last.to++; else parts.push({ from: t, to: t + 1, text, bad, empty: !n });
       }
-      const gaps = shorts.filter((s) => s.room === r.id);
-      return { r, i, parts, say: gaps.length ? `Short ${gaps.map((g) => `${show(g.from)} to ${show(g.to)}`).join(", ")}` : `Covered all day, up to ${childText(Math.max(0, ...all.map((n) => n.rooms.get(r.id)?.children ?? 0)))}` };
+      const mine = shorts.filter((s) => s.room === r.id), gaps = mine.filter((s) => s.kind !== "group"), large = mine.filter((s) => s.kind === "group"), times = (l: typeof mine) => l.map((g) => `${show(g.from)} to ${show(g.to)}`).join(", ");
+      return { r, i, parts, say: mine.length ? [gaps.length && `Short ${times(gaps)}`, large.length && `Group too large ${times(large)}`].filter(Boolean).join(". ") : `Covered all day, up to ${childText(Math.max(0, ...all.map((n) => n.rooms.get(r.id)?.children ?? 0)))}` };
     });
   }, [day, from, to]);
   return (

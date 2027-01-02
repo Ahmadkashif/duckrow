@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { expect as expected, readSignIns, readStaff, show, type SignIns, STATES, type StateId } from "@/engine";
+import { expect as expected, readSignIns, readStaff, show, showMinutes, type SignIns, STATES, type StateId } from "@/engine";
 import { type CenterFacts, type Person, type Room, ZONES } from "@/product/view";
 import { Days, KidsRows, Time } from "./bits";
 import { send } from "./send";
@@ -162,8 +162,8 @@ export function StaffPaste({ center, rooms }: { center: CenterFacts; rooms: Pick
       {!got && left > 0 && <p role="status">{left === 1 ? "One line was" : `${left} lines were`} not added. Correct {left === 1 ? "it" : "them"} here and read the list again.</p>}
       {!got && <button type="button" disabled={!text.trim()} onClick={() => { setLeft(0); setGot(readStaff(text, rooms)); }}>Read the list</button>}
       {got && <>
-        {got.skipped.length > 0 && <div className="alarm"><h3>Not read</h3><ul>{got.skipped.map((s) => <li key={s.line}>Line {s.line}, &quot;{s.text}&quot;: {s.why}.</li>)}</ul></div>}
-        {got.staff.length > 0 && <><h3>Is this right?</h3><p>&quot;May lead&quot; means qualified to lead a group. Write &quot;assistant&quot; for those who are not.</p><ul className="read">{got.staff.map((s, i) => <li key={i}><strong>{s.name}</strong> {show(s.from)} to {show(s.to)}, {daysText(s.days ?? all)}, {s.reserve ? "only when needed" : rooms.find((r) => r.id === s.room)?.name ?? "covers where needed"}, {s.lead ? "may lead" : "assistant"} <button type="button" className="quiet" onClick={() => setGot({ ...got, staff: got.staff.filter((_, k) => k !== i) })}>Leave out<span className="sr"> {s.name}</span></button></li>)}</ul>
+        {got.skipped.length > 0 && <div className="alarm"><h3>Not read</h3><p>These people are not in the plan until you correct their line.</p><ul>{got.skipped.map((s) => <li key={s.line}>Line {s.line}, &quot;{s.text}&quot;: {s.why}.</li>)}</ul></div>}
+        {got.staff.length > 0 && <><h3>Is this right?</h3><p>&quot;May lead&quot; means qualified to lead a group. Write &quot;assistant&quot; for those who are not.</p><ul className="read">{got.staff.map((s, i) => <li key={i}><strong>{s.name}</strong> {showMinutes(s.typed[0])} to {showMinutes(s.typed[1])}{(s.typed[0] !== s.from * 15 || s.typed[1] !== s.to * 15) && ` (planned ${show(s.from)} to ${show(s.to)})`}, {daysText(s.days ?? all)}, {s.reserve ? "only when needed" : rooms.find((r) => r.id === s.room)?.name ?? "covers where needed"}, {s.lead ? "may lead" : "assistant"} <button type="button" className="quiet" onClick={() => setGot({ ...got, staff: got.staff.filter((_, k) => k !== i) })}>Leave out<span className="sr"> {s.name}</span></button></li>)}</ul>
           <button type="button" disabled={busy} onClick={() => run(() => send("/api/staff", { staff: got.staff.map((s) => ({ ...blankPerson(center), name: s.name, home: s.room, lead: s.lead, reserve: s.reserve, shifts: [{ from: s.from, to: s.to, days: s.days ?? all }] })) }), () => { setLeft(got.skipped.length); setGot(null); setText(got.skipped.map((s) => s.text).join("\n")); })}>Add {plural(got.staff.length, "person", "people")}</button></>}
       </>}
       <p role="alert" className="error">{error}</p>

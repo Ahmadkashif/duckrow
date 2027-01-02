@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Action, blocks, type Fix, hostOf, moves, shortMinutes, shortsOf, show, why } from "@/engine";
-import { type DayView, messageFor, type Person, placeName } from "@/product/view";
+import { type Action, blocks, type Fix, hostOf, type Larger, moves, shortMinutes, shortsOf, show, STATES, why } from "@/engine";
+import { type DayView, LARGER, messageFor, type Person, placeName } from "@/product/view";
 import { Copy, KidsRows, Sheet, Time } from "./bits";
 import { frame, RoomStrips, StaffStrips } from "./board";
 import { RoomPicture, roomsAt } from "./picture";
@@ -21,6 +21,7 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
   const { day, date } = view, from = view.now ?? 0, f = frame(day);
   const [at, setAt] = useState(() => Math.min(f.to - 1, Math.max(f.from, view.now ?? 48)));
   const shorts = useMemo(() => shortsOf(day, from), [day, from]);
+  const large = shorts.filter((s) => s.kind === "group"), few = shorts.length - large.length;
   const locked = view.past || busy;
   const router = useRouter();
   const news = useRef<HTMLDivElement>(null);
@@ -28,13 +29,13 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
   // Suggestions are looked for beside the page, only when something is short.
   useEffect(() => {
     setFound(null);
-    if (!shorts.length || view.past) return;
+    if (!few || view.past) return;
     const w = new Worker(new URL("./fixer.worker.ts", import.meta.url), { type: "module" });
     w.onmessage = (e: MessageEvent<{ fixes: Found[] }>) => { setFound(e.data.fixes); w.terminate(); };
     w.onerror = () => { setFound([]); w.terminate(); };
     w.postMessage({ day, from, key: view.version });
     return () => w.terminate();
-  }, [day, from, shorts.length, view.past, view.version]);
+  }, [day, from, few, view.past, view.version]);
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/days?date=${date}`).catch(() => null);
@@ -69,8 +70,9 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
     <div className="day">
       <section className="verdict" data-tone={problem ? "bad" : view.same ? "ok" : "wait"} aria-labelledby="verdict">
         <div ref={news} tabIndex={-1} className="verdict-text">
-          <h2 id="verdict">{closed ? "The center is closed this day" : shorts.length ? `Short of staff for ${hoursText(shortMinutes(shorts) / 15)}` : day.plan.missed.length ? `${plural(day.plan.missed.length, "break")} can't be fitted in` : "Every room is covered, and everyone gets a break"}</h2>
+          <h2 id="verdict">{closed ? "The center is closed this day" : few ? `${shortMinutes(shorts) ? `Short of staff for ${hoursText(shortMinutes(shorts) / 15)}` : "Nobody qualified to lead a group for part of the day"}${large.length ? ", and a group is too large" : ""}` : large.length ? "A group is too large" : day.plan.missed.length ? `${plural(day.plan.missed.length, "break")} can't be fitted in` : "Every room is covered, and everyone gets a break"}</h2>
           <p>{view.past ? "This day is over." : view.same ? `Approved by ${view.approved!.by}, ${stamp(view.approved!.at, tz)}.` : view.approved ? "Changed since it was approved. Approve it again when it is right." : "Not approved yet."}{view.approved?.reason && view.same && ` Reason given: ${view.approved.reason}`}</p>
+          {!closed && day.center.state === "IA" && <p>The size of each group isn&apos;t checked: Iowa assigns it to your center.</p>}
         </div>
         {!view.past && <div className="buttons">
           {!closed && <button type="button" className="big out-button" disabled={locked} onClick={() => setPanel({ kind: "out" })}>Someone is out</button>}
@@ -85,9 +87,12 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
             <h2 id="gaps">What is wrong</h2>
             <ul>{shorts.map((s, i) => <li key={i}><button type="button" className="link" onClick={() => setAt(Math.min(f.to - 1, s.from))}>{show(s.from)} to {show(s.to)}</button> {s.room ? `${roomName(s.room)} ` : "The center "}{s.why}</li>)}
               {day.plan.missed.map((m, i) => <li key={`m${i}`}>{name(m.staff)} misses a break of {m.slots * 15} minutes</li>)}</ul>
-            {!view.past && shorts.length > 0 && <><h3>What would help</h3>
+            {!view.past && large.length > 0 && <><h3>What to do about the group</h3>
+              <p>More adults don&apos;t change this limit. Make two groups, each in a room of its own, or move some children to another room. Is the group outdoors, at a meal or on a trip then? Say so in the room, and the limit is off for that time.</p>
+              <div className="buttons">{[...new Set(large.map((s) => s.room!))].map((id) => <button key={id} type="button" className="secondary small" onClick={() => setPanel({ kind: "room", id })}>Open {roomName(id)}</button>)}</div></>}
+            {!view.past && few > 0 && <><h3>What would help</h3>
               {found === null ? <p role="status">Looking for changes that help.</p> : found.length === 0 ? <p>No single change fixes this. Try two rooms together, or an extra person.</p> : <ul className="fixes">{found.map((x, i) => (
-                <li key={i}><p>{x.kind === "stay" ? `Ask ${name(x.staff)} to stay until ${show(x.to)}` : x.kind === "early" ? `Ask ${name(x.staff)} to come in at ${show(x.from)}` : x.kind === "join" ? `Put ${roomName(x.room)} together with ${roomName(x.into)}, ${show(x.from)} to ${show(x.to)}` : `Bring in one more person, ${show(x.from)} to ${show(x.to)}`}. {x.left ? `Still short for ${hoursText(x.left / 15)}.` : "That covers the day."}</p>
+                <li key={i}><p>{x.kind === "stay" ? `Ask ${name(x.staff)} to stay until ${show(x.to)}` : x.kind === "early" ? `Ask ${name(x.staff)} to come in at ${show(x.from)}` : x.kind === "join" ? `Put ${roomName(x.room)} together with ${roomName(x.into)}, ${show(x.from)} to ${show(x.to)}` : `Bring in one more person, ${show(x.from)} to ${show(x.to)}`}. {x.left ? `Still short for ${hoursText(x.left / 15)}.` : large.length ? "Then every room has enough adults." : "That covers the day."}</p>
                   <button type="button" className="secondary small" disabled={locked} onClick={() => {
                     const s = day.center.staff.find((y) => y.id === x.staff);
                     if (x.kind === "extra") setPanel({ kind: "extra" });
@@ -104,9 +109,9 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
             <div className="look-head"><h2 id="rooms-now">Rooms at {show(at)}</h2>{view.now !== null && at !== view.now && view.now >= f.from && view.now < f.to && <button type="button" className="quiet" onClick={() => setAt(view.now!)}>Go to now</button>}</div>
             <input type="range" aria-label="Time of day" min={f.from} max={f.to - 1} value={at} aria-valuetext={show(at)} onChange={(e) => setAt(Number(e.target.value))} />
             <ul className="pictures">{now.map((r) => (
-              <li key={r.id} data-short={r.staff.length < r.need || undefined}><button type="button" onClick={() => setPanel({ kind: "room", id: r.id })}>
+              <li key={r.id} data-short={r.staff.length < r.need || r.over !== null || undefined}><button type="button" onClick={() => setPanel({ kind: "room", id: r.id })}>
                 <RoomPicture children={r.children} staff={r.staff.length} need={r.need} rest={r.rest} i={r.i} label="" />
-                <span className="picture-name"><strong>{r.name}</strong><span>{r.joined ? `With ${r.joined}` : r.children ? `${childText(r.children)}, ${r.staff.length} of ${r.need} staff` : "Empty"}</span></span>
+                <span className="picture-name"><strong>{r.name}</strong><span>{r.joined ? `With ${r.joined}` : r.children ? `${childText(r.children)}${r.over !== null ? `, limit ${r.over}` : ""}, ${r.staff.length} of ${r.need} staff` : "Empty"}</span></span>
                 <span className="picture-staff">{r.staff.map((s) => s.split(" ")[0]).join(", ") || " "}</span>
               </button></li>
             ))}</ul>
@@ -134,7 +139,7 @@ export function DayBoard({ first, center, tz, people, canEmail }: { first: DayVi
       </div>
 
       {panel?.kind === "out" && <Out view={view} busy={busy} error={error} close={() => setPanel(null)} act={act} />}
-      {panel?.kind === "extra" && <Extra view={view} gap={shorts[0]} busy={busy} error={error} close={() => setPanel(null)} act={act} />}
+      {panel?.kind === "extra" && <Extra view={view} gap={shorts.find((s) => s.kind !== "group")} busy={busy} error={error} close={() => setPanel(null)} act={act} />}
       {panel?.kind === "approve" && <Approve view={view} date={date} problems={[...shorts.map((s) => `${show(s.from)} to ${show(s.to)}, ${s.room ? roomName(s.room) : "the center"} ${s.why}`), ...day.plan.missed.map((m) => `${name(m.staff)} misses a break`)]} busy={busy} error={error} canEmail={canEmail && people.some((p) => p.email)} close={() => setPanel(null)} ok={(reason, email) => ask({ ask: "approve", reason, email })} />}
       {panel?.kind === "staff" && <PersonPanel key={panel.id} id={panel.id} view={view} center={center} phone={people.find((p) => p.id === panel.id)?.phone ?? ""} known={people.some((p) => p.id === panel.id)} busy={busy} error={error} close={() => setPanel(null)} act={act} />}
       {panel?.kind === "room" && <RoomPanel key={panel.id} id={panel.id} at={at} view={view} busy={busy} error={error} close={() => setPanel(null)} act={act} />}
@@ -248,12 +253,13 @@ function RoomPanel({ id, at, view, busy, error, close, act }: Common & { id: str
   const { day } = view, c = day.center, r = c.rooms.find((x) => x.id === id)!, from = view.now ?? 0;
   const host = r.kids.some((k) => at >= k.from && at < k.to) ? hostOf(c.rooms, r, at) : id, w = why(c, host, at);
   const [kids, setKids] = useState(r.kids), [into, setInto] = useState(c.rooms.find((x) => x.id !== id)?.id ?? ""), [x, setX] = useState(Math.max(from, at)), [y, setY] = useState(Math.min(c.close, Math.max(from, at) + 4));
+  const limited = STATES[c.state].bands.some((b) => b.groupMax !== null), [reason, setReason] = useState<Larger>("outdoors"), later = r.larger?.filter((l) => l.to > from) ?? [], [p, setP] = useState(Math.max(from, at)), [q, setQ] = useState(Math.min(c.close, Math.max(from, at) + 4));
   const [nap, setNap] = useState(r.nap), joined = r.joins?.filter((j) => j.to > from) ?? [];
   return (
     <Sheet title={r.name} close={close}>
       <section className="why"><h3>The rule at {show(at)}</h3>
         {host !== id && <p>These children are with {c.rooms.find((q) => q.id === host)?.name} now.</p>}
-        {w ? <><p>{childText(w.children)}, one adult for {w.ratio}: {w.staff} in the room{w.building > w.staff ? `, and ${w.building} in the building` : ""}.</p>{w.ask && <p className="error">{w.ask}</p>}<ul>{w.lines.map((l) => <li key={l.id}>{l.text} <a href={l.source.url} target="_blank" rel="noreferrer">{l.source.name}</a></li>)}</ul></> : <p>No children are expected then.</p>}
+        {w ? <><p>{childText(w.children)}, one adult for {w.ratio}: {w.staff} in the room{w.building > w.staff ? `, and ${w.building} in the building` : ""}.</p>{w.groupMax !== null && w.children > w.groupMax && <p className="error">The largest group allowed here at this time is {w.groupMax} children.</p>}{w.ask && <p className="error">{w.ask}</p>}<ul>{w.lines.map((l) => <li key={l.id}>{l.text} <a href={l.source.url} target="_blank" rel="noreferrer">{l.source.name}</a></li>)}</ul></> : <p>No children are expected then.</p>}
       </section>
       {!view.past && <>
         <form className="mini" onSubmit={(e) => { e.preventDefault(); void act({ do: "kids", room: id, from, kids: kids.map(({ band, count, from, to }) => ({ band, count, from, to })) }); }}><h3>Children today</h3><KidsRows state={c.state} value={kids} set={setKids} open={c.open} close={c.close} /><button type="submit" className="small" disabled={busy}>Plan with these children</button></form>
@@ -261,6 +267,11 @@ function RoomPanel({ id, at, view, busy, error, close, act }: Common & { id: str
           {joined.map((j, i) => <p key={i}>With {c.rooms.find((q) => q.id === j.room)?.name}, {show(j.from)} to {show(j.to)}.</p>)}
           <div className="pair three"><label className="time"><span>Room</span><select value={into} onChange={(e) => setInto(e.target.value)}>{c.rooms.filter((q) => q.id !== id).map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}</select></label><Time label="From" value={x} set={setX} from={c.open} to={c.close} /><Time label="Until" value={y} set={setY} from={c.open} to={c.close} /></div>
           <div className="buttons"><button type="submit" className="small" disabled={busy}>Put together</button>{joined.length > 0 && <button type="button" className="quiet" disabled={busy} onClick={() => act({ do: "apart", room: id, from })}>Back to its own room</button>}</div></form>}
+        {limited && host === id && <form className="mini" onSubmit={(e) => { e.preventDefault(); void act({ do: "larger", room: id, from, start: p, end: q, reason }); }}><h3>When the limit on the group is off</h3>
+          <p className="hint">Rest time and the first and last hour are known already. Say when this group is outdoors, at a meal or snack, on a trip, or in a special group activity. The number of adults stays the same.</p>
+          {later.map((l) => <p key={l.from}>{LARGER[l.reason]}, {show(l.from)} to {show(l.to)}. <button type="button" className="quiet" disabled={busy} onClick={() => act({ do: "larger", room: id, from, start: l.from, end: l.to, reason: null })}>Remove<span className="sr"> {LARGER[l.reason]}, {show(l.from)}</span></button></p>)}
+          <div className="pair three"><label className="time"><span>The group is</span><select value={reason} onChange={(e) => setReason(e.target.value as Larger)}>{Object.entries(LARGER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><Time label="From" value={p} set={setP} from={c.open} to={c.close} /><Time label="Until" value={q} set={setQ} from={c.open} to={c.close} /></div>
+          <button type="submit" className="small" disabled={busy}>Save this time</button></form>}
         <form className="mini" onSubmit={(e) => { e.preventDefault(); void act({ do: "nap", room: id, from, nap }); }}><h3>Nap time today</h3>
           <label className="tick"><input type="checkbox" checked={!!nap} onChange={(e) => setNap(e.target.checked ? { from: 50, to: 58 } : null)} /><span>This room naps</span></label>
           {nap && <div className="pair"><Time label="From" value={nap.from} set={(t) => setNap({ ...nap, from: t })} from={c.open} to={c.close} /><Time label="Until" value={nap.to} set={(t) => setNap({ ...nap, to: t })} from={c.open} to={c.close} /></div>}

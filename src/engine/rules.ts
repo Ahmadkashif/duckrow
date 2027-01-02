@@ -46,7 +46,7 @@ export const STATES: Record<StateId, StateRules> = {
     ],
     lines: [
       { id: "table", source: "350", text: "One adult for 4 children under 16 months, 5 from 16 to 23 months, 8 aged 2, 10 from 3 to school age, 18 from school age to 8 years, and 20 from 9 to 12 years." },
-      { id: "size", source: "350", text: "The largest groups are 12 under 16 months, 15 from 16 to 23 months, 24 aged 2, and 30 from 3 to school age. The limit is off at rest time, and in the first and last hour when the center opens for more than 6 hours." },
+      { id: "size", source: "350", text: "The largest groups are 12 under 16 months, 15 from 16 to 23 months, 24 aged 2, and 30 from 3 to school age. The limit is off at rest time, outdoors, at meals and snacks, on trips and in transport, and for special group activities. It is also off in the first and last hour when the center opens for more than 6 hours." },
       { id: "youngest", source: "350", text: "In a mixed group the youngest child sets the ratio and the group size." },
       { id: "nap", source: "350", text: "At rest time one adult may watch 10 children from 16 to 23 months, 16 aged 2, or 20 of preschool age. The adult stays in the same space, and watches one room only." },
       { id: "napextra", source: "350", text: "At rest time one more staff member must be on site and ready to help at once." },
@@ -77,12 +77,12 @@ export const STATES: Record<StateId, StateRules> = {
       { id: "two", source: "109.8", text: "With more than 8 children on the premises, at least two staff members must be there." },
       { id: "edge", source: "109.8", text: "For two hours or less at the start and the end of the day, one adult may care for up to 8 children, with no more than 4 of them under 2, when no more than 8 children are in the center." },
     ],
-    notCovered: "Field trips, transport, school closings, and staff under 18 have rules of their own.",
+    notCovered: "Field trips, transport, school closings, and staff under 18 have rules of their own. The rule gives no number for the size of a group: the state assigns it for each center, and Duckrow does not check it.",
   },
 };
 
 export const total = (g: Group) => g.reduce((n, k) => n + k.count, 0);
-export type Moment = { nap: boolean; slot: number; open: number; close: number; inCenter: number; own?: number | null };
+export type Moment = { nap: boolean; slot: number; open: number; close: number; inCenter: number; own?: number | null; larger?: boolean };
 
 /** How many adults the rule asks for, for one group of children at one time. */
 export function need(state: StateId, group: Group, m: Moment): Need {
@@ -122,7 +122,8 @@ export function need(state: StateId, group: Group, m: Moment): Need {
   let groupMax = youngest.groupMax;
   if (groupMax !== null) {
     rules.push("size");
-    if (m.nap || (edge(1) && m.close - m.open > 24)) groupMax = null;
+    // Rest time is described from 16 months on, so a group with a younger child keeps its limit.
+    if ((m.nap && youngest.nap !== null) || m.larger || (edge(1) && m.close - m.open > 24)) groupMax = null;
   }
   // The center's own stricter limit is a choice for the waking day; at rest time the state's rule applies.
   if (m.nap && here.every((b) => b.nap !== null)) {
