@@ -1,6 +1,7 @@
 import { changes, type Change } from "./fix.ts";
 import { check, plan } from "./plan.ts";
-import type { Center, Fixed, Kids, Plan, Short, Span, Staff } from "./types.ts";
+import { STATES } from "./rules.ts";
+import type { Center, Fixed, Kids, Larger, Plan, Short, Span, Staff } from "./types.ts";
 
 /** One day at the center: the facts, what a person decided, and the plan. */
 export type Day = { center: Center; fixed: Fixed[]; plan: Plan; hours: Record<string, Span>; closed?: true };
@@ -12,6 +13,7 @@ export type Action =
   | { do: "join"; room: string; into: string; from: number; start: number; end: number }
   | { do: "apart"; room: string; from: number }
   | { do: "nap"; room: string; from: number; nap: Span | null }
+  | { do: "larger"; room: string; from: number; start: number; end: number; reason: Larger | null }
   | { do: "extra"; name: string; id: string; lead: boolean; from: number; start: number; end: number }
   | { do: "put"; staff: string; at: string; from: number; start: number; end: number }
   | { do: "release"; staff: string; from: number }
@@ -56,6 +58,14 @@ export function act(d: Day, a: Action): Day {
       return replan({ ...d, center: { ...c, rooms: c.rooms.map((r) => (r.id === a.room ? { ...r, joins: [...(r.joins ?? []).filter((j) => j.to <= a.start || j.from >= a.end), { from: a.start, to: a.end, room: a.into }] } : r)) } }, a.from);
     }
     case "apart": room(a.room); return replan({ ...d, center: { ...c, rooms: c.rooms.map((r) => (r.id === a.room ? { ...r, joins: (r.joins ?? []).flatMap((j) => (j.from >= a.from ? [] : [{ ...j, to: Math.min(j.to, a.from) }])) } : r)) } }, a.from);
+    // Only the check changes, so nobody is planned again. Without a reason the limit counts again.
+    case "larger": {
+      room(a.room); span(a);
+      if (!STATES[c.state].bands.some((b) => b.groupMax)) bad("There is no limit on the size of a group in the rules for this state.");
+      const cut = (x: { from: number; to: number; reason: Larger }) => [{ ...x, to: a.start }, { ...x, from: a.end }].filter((y) => y.to > y.from);
+      const rooms = c.rooms.map((r) => (r.id === a.room ? { ...r, larger: [...(r.larger ?? []).flatMap((x) => (x.to <= a.start || x.from >= a.end ? [x] : cut(x))), ...(a.reason ? [{ from: a.start, to: a.end, reason: a.reason }] : [])].sort((x, y) => x.from - y.from) } : r));
+      return { ...d, center: { ...c, rooms } };
+    }
     case "extra": {
       span(a);
       if (c.staff.some((s) => s.id === a.id)) bad("That person is already on this day.");

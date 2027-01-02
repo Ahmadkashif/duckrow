@@ -1,6 +1,6 @@
 # Status
 
-Duckrow (folder p15-ratioplan), 2026-12-31. Port 5215, tests 5315.
+Duckrow (folder p15-ratioplan), 2027-01-02. Port 5215, tests 5315.
 
 ## Acceptance criteria
 
@@ -8,8 +8,8 @@ The criteria are in `docs/PRODUCT.md`. "Journey" is `tests/e2e/journey.spec.ts`,
 
 | # | Criterion, in short | Proof |
 |---|---|---|
-| 1 | Staff needed matches the text of each state, with its source | `tests/engine` rule tests; journey opens the rule and its link |
-| 2 | A staff list and a sign-in report become a center, unread lines are shown | `tests/engine/read.test.ts`; journeys "set up a center" and "sign-in times" |
+| 1 | Staff needed matches the text of each state, with its source. A group over the limit is never covered | `tests/engine` rule tests and `group.test.ts` (one below, at and one above each limit, and each exception); `tests/api/group.test.ts`; journeys |
+| 2 | A staff list and a sign-in report become a center, unread and doubtful lines are shown and left out | `tests/engine/read.test.ts` and `staff-words.test.ts`; journeys "set up a center" and "sign-in times" |
 | 3 | Children, staff and staff needed for every quarter of an hour | `tests/engine`; journey |
 | 4 | No room is left short when a plan without a shortage exists | `tests/engine`: 400 small days agree with a full search; `npm run study` |
 | 5 | A day that can't be covered says where, when, how many, and what would fix it | `tests/engine/plan.test.ts`; journey |
@@ -23,10 +23,10 @@ The criteria are in `docs/PRODUCT.md`. "Journey" is `tests/e2e/journey.spec.ts`,
 
 ## Checks
 
-All run on 2026-12-31 from a clean copy without `node_modules`, except Lighthouse.
+Run on 2026-12-31, or on the date given, from a clean copy without `node_modules`, except Lighthouse.
 
-- `npm test`: 23 engine tests and 62 API tests pass (January 1, 2027).
-- `npm run test:e2e`: 14 of 14 pass (7 journeys at two sizes, axe WCAG 2.1 AA, no page wider than the screen).
+- `npm test`: 35 engine tests and 63 API tests pass (January 2, 2027).
+- `npm run test:e2e`: 16 of 16 pass on January 2, 2027 (8 journeys at two sizes, axe WCAG 2.1 AA, no page wider than the screen).
 - `npm run typecheck` and `npm run build` pass. `npm ci` reports 0 known vulnerabilities.
 - `docker compose up`: builds, becomes healthy, opens the home page and the sample, and makes a PDF.
 - Lighthouse on the production build, for home, pricing and method: 99 or 100 for performance on a phone, 100 on a laptop, and 100 for accessibility on both.
@@ -35,6 +35,8 @@ All run on 2026-12-31 from a clean copy without `node_modules`, except Lighthous
 
 ## Known limits
 
+- Group size is checked in Virginia only. Florida's statute gives no limit that we found. Iowa's rule gives no number: the state assigns it for each center, and Duckrow says that it does not check it.
+- Duckrow can't know when a group is outdoors, at a meal, on a trip or in a special activity. The director says so for each day, in the room.
 - Not used at a real center yet, and nobody from a licensing office has checked our reading of the rules.
 - Three states. Mixed "balanced" groups in Virginia, field trips, water, transport, evening and overnight care are not planned.
 - Monday to Friday only, up to 60 days ahead, in steps of 15 minutes.

@@ -5,7 +5,7 @@ import { makeShare } from "../server/share.ts";
 import type { Workspace } from "../server/workspace.ts";
 import { act, BadAction, blocks, firstDay, shortMinutes, shortsOf, show, STATES, type Action, type Block, type Day } from "../engine/index.ts";
 import { needCenter, readCenter, readPeople, readRooms } from "./center.ts";
-import { addDays, type Approval, clockAt, type DayView, messageFor, placeName, usualDay, whoChanged, weekdayOf } from "./shapes.ts";
+import { addDays, type Approval, clockAt, type DayView, LARGER, messageFor, placeName, usualDay, whoChanged, weekdayOf } from "./shapes.ts";
 
 type Ws = Pick<Workspace, "id" | "name" | "data">;
 type DayRow = { id: string; date: string; version: number; state: string };
@@ -69,6 +69,7 @@ export function labelOf(d: Day, a: Action): string {
     case "nap": return `Changed nap time in ${roomOf(d, a.room).slice(3)}`;
     case "join": return `${roomOf(d, a.room).slice(3)} joins ${roomOf(d, a.into).slice(3)}, ${span(a)}`;
     case "apart": return `${roomOf(d, a.room).slice(3)} is back in its own room`;
+    case "larger": return `${roomOf(d, a.room).slice(3)}, ${span(a)}: ${a.reason ? LARGER[a.reason].toLowerCase() : "the limit on the group counts again"}`;
     case "extra": return `${a.name} comes in, ${span(a)}`;
     case "put": return `Put ${nameOf(d, a.staff)} ${roomOf(d, a.at)}, ${span(a)}`;
     case "close": return "Closed the center for the day";

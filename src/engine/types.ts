@@ -2,6 +2,9 @@
 export type Span = { from: number; to: number };
 export type StateId = "FL" | "VA" | "IA";
 
+/** When Virginia's limit on the size of a group is off, besides rest time and the first and last hour. */
+export type Larger = "outdoors" | "meal" | "trip" | "special";
+
 export type Kids = Span & { band: string; count: number };
 export type Room = {
   id: string; name: string; kids: Kids[]; nap: Span | null;
@@ -9,6 +12,8 @@ export type Room = {
   own?: number | null;
   /** For these times the children are in another room. */
   joins?: (Span & { room: string })[];
+  /** For these times the director says that something takes the limit on the size of the group away. */
+  larger?: (Span & { reason: Larger })[];
 };
 export type Staff = Span & {
   id: string; name: string; home: string | null;
@@ -47,6 +52,6 @@ export type Need = {
 /** Where somebody is in each slot: a room id, "break", "free" (in the building, not needed) or null (not at work). */
 export type Place = string | null;
 export type Plan = { place: Record<string, Place[]>; missed: { staff: string; slots: number }[] };
-export type Short = Span & { room: string | null; missing: number; kind: "ratio" | "lead" | "building"; why: string };
+export type Short = Span & { room: string | null; missing: number; kind: "ratio" | "lead" | "building" | "group"; why: string };
 /** A decision by a person, which planning must keep. */
 export type Fixed = Span & { staff: string; at: string };

@@ -46,6 +46,7 @@ export const ActionShape = z.discriminatedUnion("do", [
   z.object({ do: z.literal("join"), room: id, into: id, from, start, end }),
   z.object({ do: z.literal("apart"), room: id, from }),
   z.object({ do: z.literal("nap"), room: id, from, nap: z.object(span).nullable() }),
+  z.object({ do: z.literal("larger"), room: id, from, start, end, reason: z.enum(["outdoors", "meal", "trip", "special"]).nullable() }),
   z.object({ do: z.literal("extra"), id: z.uuid(), name: text(80).min(1, "Give this person a name"), lead: z.boolean(), from, start, end }),
   z.object({ do: z.literal("put"), staff: id, at: id, from, start, end }),
   z.object({ do: z.literal("release"), staff: id, from }),

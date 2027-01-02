@@ -7,8 +7,8 @@ Plans a child care center's day so that every room has enough adults, and plans 
 ## What it does
 
 1. Add the rooms with the children you expect, or fill them in from a sign-in report. The report is read in the browser. Children's names are not sent.
-2. Paste the staff list. Lines that can't be read are shown.
-3. See the day in quarters of an hour: children, staff, and the staff the state's rule asks for. Breaks and covers are placed for you. Each number opens the rule and its official text.
+2. Paste the staff list. Lines that can't be read, or hold words that aren't understood, are shown and left out. Staff times are rounded inward to full quarters of an hour.
+3. See the day in quarters of an hour: children, staff, and the staff the state's rule asks for. A group larger than Virginia allows is shown as a problem. Breaks and covers are placed for you. Each number opens the rule and its official text.
 4. Tap who is out. The rest of the day is planned again. If it can't be covered, it says which room, when, and who could stay late, come early or share a room.
 5. Move anyone yourself. Your choice is kept when the rest is planned again.
 6. Approve the plan with your name. A plan with a gap needs a reason. Each approved plan is kept.

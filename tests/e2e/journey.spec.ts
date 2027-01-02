@@ -139,6 +139,38 @@ test("a plan that is short asks for a reason, and a holiday can be closed", asyn
   await expect(verdict(page)).toHaveText(COVERED);
 });
 
+test("a group that is too large in Virginia is not covered, and doubtful staff lines stay out", async ({ page }) => {
+  await signUp(page);
+  await page.getByLabel("Name of the center").fill("Hill Street Care");
+  await page.getByRole("combobox", { name: "State" }).selectOption({ label: "Virginia" });
+  await page.getByRole("button", { name: "Save and add rooms" }).click();
+  await page.waitForURL("**/app/rooms");
+  await addRoom(page, "Foxes", 40, "3 years to school age");
+  await go(page, "Staff");
+  await page.getByLabel(/Paste your staff list/).fill([...["Ana", "Bo", "Cy", "Di", "Flo"].map((n) => `${n} Sample, 7:00 to 6:00, Foxes, lead`), "Hal Sample, 8:10 to 5:00, Foxes, off Friday", "Gus Sample, 8:10 to 5:00, Foxes, on leave until May"].join("\n"));
+  await page.getByRole("button", { name: "Read the list" }).click();
+  await expect(page.getByText('"on leave until May" was not understood')).toBeVisible();
+  await expect(page.locator(".read li", { hasText: "Hal Sample" })).toContainText("8:10 AM to 5:00 PM (planned 8:15 AM to 5:00 PM), Mon, Tue, Wed, Thu");
+  await checkPage(page);
+  await page.getByRole("button", { name: "Add 6 people" }).click();
+  await expect(page.locator(".people > li")).toHaveCount(6);
+  await expect(page.locator(".people > li", { hasText: "Gus" })).toHaveCount(0);
+
+  await page.goto(`/app?date=${ahead()}`);
+  await expect(verdict(page)).toHaveText("A group is too large");
+  await expect(page.getByText(/Foxes has 40 children, and the largest group allowed is 30/).first()).toBeVisible();
+  await checkPage(page);
+  await page.getByRole("button", { name: "Open Foxes" }).click();
+  const room = page.getByRole("dialog");
+  await room.getByRole("combobox", { name: "The group is" }).selectOption({ label: "Meal or snack" });
+  await checkPage(page);
+  await room.getByRole("button", { name: "Save this time" }).click();
+  await expect(page.getByRole("heading", { name: /Foxes, .*: meal or snack/ })).toBeVisible();
+  await expect(verdict(page)).toHaveText("A group is too large");
+  await page.getByRole("button", { name: "Approve plan" }).click();
+  await expect(page.getByLabel("Why do you approve it as it is?")).toBeVisible();
+});
+
 test("sign-in times fill the usual week, without names", async ({ page }) => {
   await signUp(page);
   await setUp(page);

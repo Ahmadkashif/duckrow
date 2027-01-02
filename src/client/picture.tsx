@@ -41,13 +41,15 @@ export function RoomPicture({ children, staff, need, rest, i, label }: { childre
   );
 }
 
-export type RoomNow = { id: string; name: string; children: number; staff: string[]; need: number; rest: boolean; i: number; joined: string | null };
+export type RoomNow = { id: string; name: string; children: number; staff: string[]; need: number; rest: boolean; i: number; joined: string | null;
+  /** The largest group allowed, when there are more children than that. */
+  over: number | null };
 /** Who is in each room at one time. */
 export function roomsAt(d: Day, t: number): RoomNow[] {
   const n = needs(d.center)[t];
   return d.center.rooms.map((r, i) => {
     const x = n.rooms.get(r.id), host = r.kids.some((k) => t >= k.from && t < k.to) ? hostOf(d.center.rooms, r, t) : r.id;
-    return { id: r.id, name: r.name, i, children: x?.children ?? 0, need: x?.staff ?? 0, rest: !!r.nap && t >= r.nap.from && t < r.nap.to, staff: d.center.staff.filter((s) => d.plan.place[s.id]?.[t] === r.id && t >= s.from && t < s.to).map((s) => s.name), joined: host === r.id ? null : d.center.rooms.find((y) => y.id === host)!.name };
+    return { id: r.id, name: r.name, i, children: x?.children ?? 0, need: x?.staff ?? 0, over: x && x.groupMax !== null && x.children > x.groupMax ? x.groupMax : null, rest: !!r.nap && t >= r.nap.from && t < r.nap.to, staff: d.center.staff.filter((s) => d.plan.place[s.id]?.[t] === r.id && t >= s.from && t < s.to).map((s) => s.name), joined: host === r.id ? null : d.center.rooms.find((y) => y.id === host)!.name };
   });
 }
 export const roomLabel = (r: RoomNow) => `${r.name}: ${childText(r.children)}, ${r.staff.length} staff, ${r.need} needed`;

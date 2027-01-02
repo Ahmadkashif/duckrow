@@ -22,9 +22,9 @@ export function proofCsv(s: Sheet): string {
     const x = n.rooms.get(r.id);
     if (!x) return [];
     const staff = counts[t].get(r.id) ?? 0;
-    return [{ Date: s.date, Time: show(t), Room: r.name, Children: x.children, Staff: staff, "Staff needed": x.staff, "Children for each adult": x.ratio, "Largest group": x.groupMax ?? "", Short: Math.max(0, x.staff - staff), Rule: [...new Set(x.rules.map((k) => { const l = STATES[center.state].lines.find((y) => y.id === k)!; return STATES[center.state].sources.find((y) => y.id === l.source)!.name; }))].join("; ") }];
+    return [{ Date: s.date, Time: show(t), Room: r.name, Children: x.children, Staff: staff, "Staff needed": x.staff, "Children for each adult": x.ratio, "Largest group": x.groupMax ?? "", "Children over the limit": x.groupMax === null ? "" : Math.max(0, x.children - x.groupMax), Short: Math.max(0, x.staff - staff), Rule: [...new Set(x.rules.map((k) => { const l = STATES[center.state].lines.find((y) => y.id === k)!; return STATES[center.state].sources.find((y) => y.id === l.source)!.name; }))].join("; ") }];
   }));
-  return BOM + csv(["Date", "Time", "Room", "Children", "Staff", "Staff needed", "Children for each adult", "Largest group", "Short", "Rule"], rows);
+  return BOM + csv(["Date", "Time", "Room", "Children", "Staff", "Staff needed", "Children for each adult", "Largest group", "Children over the limit", "Short", "Rule"], rows);
 }
 
 /** One landscape page: each person's day as a bar, and each room's count by the half hour. */
@@ -48,9 +48,12 @@ export async function dayPdf(s: Sheet): Promise<Uint8Array<ArrayBuffer>> {
   const state = s.approved ? `Plan ${s.approved.number}, approved by ${s.approved.by}, ${utc(s.approved.at)}` : "Draft. Nobody has approved this plan.";
   doc.font("b").fontSize(10); fit(state, right - Math.min(300, doc.widthOfString(state)), 30, 300, 10, "b");
   const shorts = shortsOf(s.day).filter((x) => x.kind !== "lead");
-  const say = shorts.length ? `Short: ${shorts.slice(0, 2).map((x) => `${x.room ? placeName(s.day, x.room) : "the building"} ${show(x.from)} to ${show(x.to)}`).join(", ")}${shorts.length > 2 ? ` and ${shorts.length - 2} more` : ""}${s.approved?.reason ? `. Reason: ${s.approved.reason}` : ""}` : s.day.closed ? "The center is closed this day." : "Every room has the staff its ratio asks for, all day.";
-  doc.fontSize(9).font("r"); const sw = Math.min(360, doc.widthOfString(say));
-  fit(say, right - sw, 46, sw, 9);
+  const list = (word: string, l: typeof shorts) => (l.length ? [`${word}: ${l.slice(0, 2).map((x) => `${x.room ? placeName(s.day, x.room) : "the building"} ${show(x.from)} to ${show(x.to)}`).join(", ")}${l.length > 2 ? ` and ${l.length - 2} more` : ""}`] : []);
+  const large = list("Group too large", shorts.filter((x) => x.kind === "group")), few = list("Short", shorts.filter((x) => x.kind !== "group"));
+  const why = s.approved?.reason ? `. Reason: ${s.approved.reason}` : "";
+  const say = shorts.length ? `${[...large, ...few][0]}${!few.length || !large.length ? why : ""}` : s.day.closed ? "The center is closed this day." : "Every room has the staff its ratio asks for, all day.";
+  // Two kinds of problem take a line each.
+  [say, ...(large.length && few.length ? [`${few[0]}${why}`] : [])].forEach((line, i) => { doc.fontSize(9).font("r"); const sw = Math.min(360, doc.widthOfString(line)); fit(line, right - sw, 46 + i * 13, sw, 9); });
 
   const people = [...center.staff].filter((p) => blocks(plan, p.id).length).sort((a, b) => a.from - b.from || a.name.localeCompare(b.name));
   const from = Math.min(center.open, ...people.map((p) => p.from)), to = Math.max(center.close, ...people.map((p) => p.to));
@@ -85,9 +88,10 @@ export async function dayPdf(s: Sheet): Promise<Uint8Array<ArrayBuffer>> {
     doc.fillColor(ink); fit(r.name, left, y + (h - size * 1.2) / 2, 98, Math.min(10, roomH * 0.55), "b");
     for (let t = Math.floor(from / 2) * 2; t < to; t += 2) {
       // The worst quarter of the half hour is shown.
-      const worst = [t, t + 1].filter((q) => all[q].rooms.has(r.id)).map((q) => ({ n: all[q].rooms.get(r.id)!, staff: counts[q].get(r.id) ?? 0 })).sort((a, b) => (a.staff - a.n.staff) - (b.staff - b.n.staff) || b.n.children - a.n.children)[0];
+      const over = (n: { children: number; groupMax: number | null }) => n.groupMax !== null && n.children > n.groupMax;
+      const worst = [t, t + 1].filter((q) => all[q].rooms.has(r.id)).map((q) => ({ n: all[q].rooms.get(r.id)!, staff: counts[q].get(r.id) ?? 0 })).sort((a, b) => Number(over(b.n)) - Number(over(a.n)) || (a.staff - a.n.staff) - (b.staff - b.n.staff) || b.n.children - a.n.children)[0];
       if (!worst) continue;
-      const w = at(t + 2) - at(t) - 0.8, short = worst.staff < worst.n.staff;
+      const w = at(t + 2) - at(t) - 0.8, short = worst.staff < worst.n.staff || over(worst.n);
       doc.rect(at(t), y, w, h).fill(short ? "#B3123C" : TINTS[i % TINTS.length].pale);
       doc.fillColor(short ? "#fff" : ink);
       fit(String(worst.n.children), at(t), y + h * 0.06, w, size, "r", "center");

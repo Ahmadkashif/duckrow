@@ -1,5 +1,5 @@
 // What the screens and the server share. Nothing here may import zod.
-import type { Center, Day, Staff, StateId } from "../engine/index.ts";
+import type { Center, Day, Larger, Staff, StateId } from "../engine/index.ts";
 import { blocks, fitBreaks, show, STATES } from "../engine/index.ts";
 import type { CenterFacts, Person, Room } from "./shapes.ts";
 
@@ -9,6 +9,9 @@ export const ZONES: Record<StateId, { id: string; name: string }[]> = {
   VA: [{ id: "America/New_York", name: "Eastern time" }],
   IA: [{ id: "America/Chicago", name: "Central time" }],
 };
+
+/** When a group may be larger than the limit, in the words of the screen. */
+export const LARGER: Record<Larger, string> = { outdoors: "Outdoors", meal: "Meal or snack", trip: "Trip or transport", special: "Special group activity" };
 
 export type Approval = { id: string; number: number; by: string; at: string; reason: string; short: number };
 export type DayView = {

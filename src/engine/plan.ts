@@ -24,17 +24,17 @@ export type Needs = { rooms: Map<string, Need>; building: number; buildingRules:
 /** What the rules ask for in each slot. */
 export function needs(c: Center): Needs[] {
   return range(0, DAY).map((t) => {
-    const groups = new Map<string, { group: Group; nap: boolean; own: number | null }>();
+    const groups = new Map<string, { group: Group; nap: boolean; own: number | null; larger: boolean }>();
     for (const r of c.rooms) {
       const group = r.kids.filter((k) => inside(k, t) && k.count > 0).map((k) => ({ band: k.band, count: k.count }));
       if (!group.length) continue;
       const host = hostOf(c.rooms, r, t), room = c.rooms.find((x) => x.id === host)!;
-      const g = groups.get(host) ?? { group: [], nap: !!room.nap && inside(room.nap, t), own: room.own ?? null };
+      const g = groups.get(host) ?? { group: [], nap: !!room.nap && inside(room.nap, t), own: room.own ?? null, larger: !!room.larger?.some((x) => inside(x, t)) };
       g.group.push(...group);
       groups.set(host, g);
     }
     const children = [...groups.values()].reduce((n, g) => n + total(g.group), 0);
-    const rooms = new Map([...groups].map(([id, g]) => [id, need(c.state, g.group, { nap: g.nap, slot: t, open: c.open, close: c.close, inCenter: children, own: g.own })]));
+    const rooms = new Map([...groups].map(([id, g]) => [id, need(c.state, g.group, { nap: g.nap, slot: t, open: c.open, close: c.close, inCenter: children, own: g.own, larger: g.larger })]));
     const site = onSite(c.state, children, [...rooms.values()].reduce((n, x) => n + x.building, 0), [...rooms.values()].some((x) => x.rules.includes("nap")));
     return { rooms, building: site.staff, buildingRules: site.rules, children };
   });
@@ -253,11 +253,12 @@ export function plan(c: Center, o: Options = {}): Plan {
   };
 }
 
+const tooMany = (n: number, max: number, most: boolean) => `has ${most ? "up to " : ""}${n} children, and the largest group allowed is ${max}`;
 const more = (n: number) => `${n} more adult${n === 1 ? "" : "s"}`;
 /** Checks any plan against the rules. It shares no code with the planning above, only the rule for one group. */
 export function check(c: Center, p: Plan): { shorts: Short[]; counts: Map<string, number>[] } {
   const all = needs(c);
-  const found: (Omit<Short, "from" | "to"> & { t: number })[] = [];
+  const found: (Omit<Short, "from" | "to"> & { t: number; group?: [children: number, max: number] })[] = [];
   const counts = all.map((n, t) => {
     const count = new Map<string, number>(), leads = new Set<string>();
     let building = 0;
@@ -272,6 +273,8 @@ export function check(c: Center, p: Plan): { shorts: Short[]; counts: Map<string
     }
     let missing = 0;
     for (const [room, x] of n.rooms) {
+      // More adults don't help here, so nobody is counted as missing.
+      if (x.groupMax !== null && x.children > x.groupMax) found.push({ t, room, missing: 0, kind: "group", why: tooMany(x.children, x.groupMax, false), group: [x.children, x.groupMax] });
       const gap = x.staff - (count.get(room) ?? 0);
       if (gap > 0) { missing += gap; found.push({ t, room, missing: gap, kind: "ratio", why: `needs ${more(gap)}` }); }
       // Only a rule we have read may be reported: Virginia asks for a program leader in each group.
@@ -280,11 +283,14 @@ export function check(c: Center, p: Plan): { shorts: Short[]; counts: Map<string
     if (n.building - building > missing) found.push({ t, room: null, missing: n.building - building, kind: "building", why: `needs ${more(n.building - building - missing)} in the building` });
     return count;
   });
-  const shorts: Short[] = [];
+  const shorts: Short[] = [], groups = new Map<Short, [children: number, max: number]>();
   for (const f of found) {
-    const last = shorts.find((s) => s.to === f.t && s.room === f.room && s.kind === f.kind && s.missing === f.missing);
-    if (last) last.to++;
-    else shorts.push({ from: f.t, to: f.t + 1, room: f.room, missing: f.missing, kind: f.kind, why: f.why });
+    const last = shorts.find((s) => s.to === f.t && s.room === f.room && s.kind === f.kind && s.missing === f.missing && groups.get(s)?.[1] === f.group?.[1]);
+    if (!last) { const s: Short = { from: f.t, to: f.t + 1, room: f.room, missing: f.missing, kind: f.kind, why: f.why }; shorts.push(s); if (f.group) groups.set(s, f.group); continue; }
+    last.to++;
+    const was = groups.get(last);
+    // A group that grows and shrinks is one line, with its largest number.
+    if (was && was[0] !== f.group![0]) { was[0] = Math.max(was[0], f.group![0]); last.why = tooMany(was[0], was[1], true); }
   }
   return { shorts: shorts.sort((a, b) => a.from - b.from), counts };
 }

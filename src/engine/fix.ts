@@ -13,7 +13,7 @@ export type Fix = {
 
 /** Looks for single changes that end or cut the shortage of a day that can't be covered. Best first. */
 export function fixes(c: Center, p: Plan, o: Options = {}, max = 4): Fix[] {
-  const now = check(c, p).shorts.filter((s) => s.kind !== "lead");
+  const now = check(c, p).shorts.filter((s) => s.kind !== "lead" && s.kind !== "group");
   const start = o.from ?? 0;
   if (!now.length) return [];
   const from = Math.max(start, Math.min(...now.map((s) => s.from))), to = Math.max(...now.map((s) => s.to));
